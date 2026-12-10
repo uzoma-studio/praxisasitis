@@ -53,7 +53,21 @@ export async function POST(request: Request) {
   // keep in sync with the package version.
   const editorConfig = await editorConfigFactory.default({ config: payloadConfig })
 
-  const toLexical = (text: string) => convertMarkdownToLexical({ editorConfig, markdown: text })
+  // In Markdown a single line break does not start a new paragraph — only a
+  // blank line does. Writers press Enter once between paragraphs in the
+  // form, so turn every run of line breaks into a blank line first. That
+  // way each line they typed becomes its own paragraph in the editor and on
+  // the post page.
+  const toParagraphMarkdown = (text: string) =>
+    text
+      .replace(/\r\n?/g, '\n')
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join('\n\n')
+
+  const toLexical = (text: string) =>
+    convertMarkdownToLexical({ editorConfig, markdown: toParagraphMarkdown(text) })
 
   try {
     const post = await payload.create({
