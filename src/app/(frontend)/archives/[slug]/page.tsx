@@ -25,6 +25,57 @@ function formatSize(bytes?: number | null) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+// Long story fields read better as paragraphs. Every line break the writer
+// typed starts a new paragraph. A block with no breaks that is still very
+// long (common in older posts) is split at sentence ends, about every
+// MAX_PARAGRAPH_CHARS characters, so it never renders as one wall of text.
+const MAX_PARAGRAPH_CHARS = 600
+
+function splitLongBlock(block: string) {
+  if (block.length <= MAX_PARAGRAPH_CHARS) return [block]
+
+  const sentences = block.match(/[^.!?]*[.!?]+["'’”)\]]*\s*|[^.!?]+$/g) ?? [block]
+  const paragraphs: string[] = []
+  let current = ''
+
+  for (const sentence of sentences) {
+    if (current && (current + sentence).length > MAX_PARAGRAPH_CHARS) {
+      paragraphs.push(current.trim())
+      current = ''
+    }
+    current += sentence
+  }
+
+  if (current.trim()) paragraphs.push(current.trim())
+
+  return paragraphs
+}
+
+function toParagraphs(text?: string | null) {
+  if (!text) return []
+
+  return text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n+/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .flatMap(splitLongBlock)
+}
+
+function Paragraphs({ text, className = '' }: { text?: string | null; className?: string }) {
+  const paragraphs = toParagraphs(text)
+
+  if (!paragraphs.length) return null
+
+  return (
+    <div className={`space-y-5 ${className}`}>
+      {paragraphs.map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+    </div>
+  )
+}
+
 // One tile in the media gallery. Video and audio play inline; PDFs (and
 // anything else) open in a new tab. The credit, when present, is overlaid
 // on the bottom-left corner of image tiles (not shown below them).
@@ -235,9 +286,10 @@ export default async function PostPage({ params }: Props) {
                     </div>
                   </dl>
 
-                  <div className="max-w-3xl">
-                    <p className=" leading-relaxed sm:text-lg lg:text-lg">{sections[0].content}</p>
-                  </div>
+                  <Paragraphs
+                    text={sections[0].content}
+                    className="max-w-3xl leading-relaxed sm:text-lg lg:text-lg"
+                  />
 
                   <p className="mt-auto pt-12 font-mono text-xs font-bold uppercase tracking-wide">
                     {tags.map((tag) => tag.name).join(' / ')}
@@ -260,9 +312,10 @@ export default async function PostPage({ params }: Props) {
               <h2 className="mt-2 font-mono text-xl font-bold">{section.title}</h2>
             </div>
 
-            <p className="max-w-3xl whitespace-pre-line leading-tight text-whites text-xl">
-              {section.content}
-            </p>
+            <Paragraphs
+              text={section.content}
+              className="max-w-3xl leading-tight text-whites text-xl"
+            />
           </article>
         ))}
 
@@ -291,9 +344,10 @@ export default async function PostPage({ params }: Props) {
         {post.request && (
           <aside className="mt-10 border border-white bg-praxisgreen p-8 lg:mt-12 lg:p-12 rounded">
             <p className="font-mono text-sm font-bold uppercase">Request</p>
-            <p className="mt-5 max-w-3xl text-white whitespace-pre-line text-xl leading-tight">
-              {richTextToPlainText(post.request)}
-            </p>
+            <Paragraphs
+              text={richTextToPlainText(post.request)}
+              className="mt-5 max-w-3xl text-white text-xl leading-tight"
+            />
           </aside>
         )}
       </section>

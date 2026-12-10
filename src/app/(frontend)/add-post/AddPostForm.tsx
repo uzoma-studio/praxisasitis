@@ -63,7 +63,11 @@ function uniqueFile(file: File) {
   const dot = file.name.lastIndexOf('.')
   const base = dot > 0 ? file.name.slice(0, dot) : file.name
   const ext = dot > 0 ? file.name.slice(dot) : ''
-  const safe = base.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'upload'
+  const safe =
+    base
+      .replace(/[^\w-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'upload'
 
   return new File([file], `${safe}-${crypto.randomUUID().slice(0, 8)}${ext}`, {
     type: file.type,
@@ -512,21 +516,21 @@ export function AddPostForm({ tags }: { tags: Tag[] }) {
             <StoryField
               name="whatDidWeDo"
               label="What did we do?"
-              hint="Tell the story of the action. A minimum of 300 words is required."
+              hint="Tell the story of the action. Start a new line for each paragraph."
               required
             />
 
             <StoryField
               name="whatDidWeLearn"
               label="What did we learn?"
-              hint="What should others know from this experience?"
+              hint="What should others know from this experience? Start a new line for each paragraph."
               required
             />
 
             <StoryField
               name="whatIsStillUnclear"
               label="What is still unclear?"
-              hint="Name open questions, risks, or things you are still working out."
+              hint="Name open questions, risks, or things you are still working out. Start a new line for each paragraph."
               required
             />
 

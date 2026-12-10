@@ -8,22 +8,6 @@ const slugify = (text: string) =>
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
 
-// Walks the Lexical tree and joins only the actual text nodes, so JSON
-// keys like "root", "type", "paragraph" and "version" are never counted.
-const extractText = (node: any): string => {
-  if (!node) return ''
-  if (typeof node.text === 'string') return node.text
-  if (node.root) return extractText(node.root)
-  if (Array.isArray(node.children)) return node.children.map(extractText).join(' ')
-  return ''
-}
-
-const minWords = (min: number) => (value: any) => {
-  if (!value) return `This field is required.`
-  const wordCount = extractText(value).split(/\s+/).filter(Boolean).length
-  return wordCount >= min || `Needs at least ${min} words (currently ${wordCount}).`
-}
-
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
@@ -131,13 +115,12 @@ export const Posts: CollectionConfig = {
       required: true,
     },
 
-    // 9. What did we do? — min. 300 words
+    // 9. What did we do?
     {
       name: 'whatDidWeDo',
       type: 'richText',
       required: true,
       label: 'What did we do?',
-      validate: minWords(300),
     },
 
     // 10. What did we learn?
